@@ -186,9 +186,8 @@ impl Mac {
                 bundle: known.bundle,
                 user: user.or_insert_with_key(|&uid| user_name(uid)).clone(),
                 mine,
-                cpu_ns: ticks.map(|t| {
-                    (u128::from(t) * u128::from(numer) / u128::from(denom)) as u64
-                }),
+                cpu_ns: ticks
+                    .map(|t| (u128::from(t) * u128::from(numer) / u128::from(denom)) as u64),
                 footprint: usage.map(|u| u.ri_phys_footprint),
                 rss: task.map(|t| t.pti_resident_size),
                 read_total: usage.map(|u| u.ri_diskio_bytesread),
@@ -255,7 +254,9 @@ fn list() -> Vec<Info> {
     table.truncate(length);
     let int = |row: &[u8], at: usize| i32::from_ne_bytes(row[at..at + 4].try_into().unwrap());
     table
-        .chunks_exact(SIZE)
+        .as_chunks::<SIZE>()
+        .0
+        .iter()
         .filter(|row| u32::from(row[STAT]) != libc::SZOMB)
         .map(|row| Info {
             pid: int(row, PID),
@@ -546,7 +547,12 @@ impl Service {
         // "pid 1042, Ollama"
         let creator = self.property("IOUserClientCreator")?;
         let creator = creator.downcast::<CFString>()?.to_string();
-        creator.strip_prefix("pid ")?.split(',').next()?.parse().ok()
+        creator
+            .strip_prefix("pid ")?
+            .split(',')
+            .next()?
+            .parse()
+            .ok()
     }
 
     fn gpu_time(&self) -> Option<u64> {
@@ -570,8 +576,10 @@ fn internal_drives() -> Vec<Service> {
         drive
             .inherited_dict("Protocol Characteristics")
             .and_then(|d| {
-                d.find(CFString::from_static_string("Physical Interconnect Location"))?
-                    .downcast::<CFString>()
+                d.find(CFString::from_static_string(
+                    "Physical Interconnect Location",
+                ))?
+                .downcast::<CFString>()
             })
             .is_some_and(|location| location == "Internal")
     });
@@ -624,8 +632,16 @@ mod tests {
         assert!(system.disk_total.is_some_and(|(r, _)| r > 0));
         let sensors = system.sensors;
         assert!(sensors.watts.is_some_and(|w| (0.1..500.0).contains(&w)));
-        assert!(sensors.cpu_temperature.is_some_and(|t| (10.0..130.0).contains(&t)));
-        assert!(sensors.fan_rpm.is_none_or(|rpm| (0.0..10_000.0).contains(&rpm)));
+        assert!(
+            sensors
+                .cpu_temperature
+                .is_some_and(|t| (10.0..130.0).contains(&t))
+        );
+        assert!(
+            sensors
+                .fan_rpm
+                .is_none_or(|rpm| (0.0..10_000.0).contains(&rpm))
+        );
     }
 
     #[test]

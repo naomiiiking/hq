@@ -182,12 +182,14 @@ impl App {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.label(display(format!("{} Naomi", greeting(now.hour()))));
-                ui.label(title(match self.tab {
-                    Tab::Board => self.board.name(0),
-                    Tab::Processes => "Processes",
-                    Tab::Profiles => "Profiles",
-                })
-                .color(MUTED));
+                ui.label(
+                    title(match self.tab {
+                        Tab::Board => self.board.name(0),
+                        Tab::Processes => "Processes",
+                        Tab::Profiles => "Profiles",
+                    })
+                    .color(MUTED),
+                );
             });
             ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                 ui.vertical(|ui| {

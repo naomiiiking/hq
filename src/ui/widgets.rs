@@ -1,8 +1,8 @@
 //! Shared controls, following the design system's component notes.
 
 use eframe::egui::{
-    self, Align2, Color32, CornerRadius, Frame, Margin, Painter, Rect, Response, Sense, Stroke,
-    StrokeKind, TextEdit, Ui, WidgetInfo, Role, pos2, vec2,
+    self, Align2, Color32, CornerRadius, Frame, Margin, Painter, Rect, Response, Role, Sense,
+    Stroke, StrokeKind, TextEdit, Ui, WidgetInfo, pos2, vec2,
 };
 use egui_plot::{HoverPosition, Line, Plot, PlotPoints};
 
@@ -121,9 +121,7 @@ pub fn tabs<T: Copy + PartialEq>(ui: &mut Ui, current: T, items: &[(T, &str)]) -
             let (rect, response) =
                 ui.allocate_exact_size(vec2(galley.size().x, CONTROL_HEIGHT), Sense::click());
             let enabled = response.enabled();
-            response.widget_info(|| {
-                WidgetInfo::selected(Role::Tab, enabled, active, text)
-            });
+            response.widget_info(|| WidgetInfo::selected(Role::Tab, enabled, active, text));
             let color = if active || response.hovered() {
                 ACCENT_TEXT
             } else {
@@ -198,7 +196,8 @@ pub fn card_frame() -> Frame {
 /// A thin horizontal meter.
 pub fn meter(ui: &mut Ui, fraction: Option<f32>) {
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 4.0), Sense::hover());
-    ui.painter().rect_filled(rect, CornerRadius::same(2), BORDER);
+    ui.painter()
+        .rect_filled(rect, CornerRadius::same(2), BORDER);
     if let Some(fraction) = fraction {
         let mut filled = rect;
         filled.set_width(rect.width() * fraction.clamp(0.0, 1.0));

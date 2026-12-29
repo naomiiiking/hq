@@ -281,7 +281,9 @@ impl Store {
         // Deleting a card deleted its tags too.
         add_tags(&tx, card.id, &card.tags)?;
         let mut order: Vec<i64> = tx
-            .prepare("SELECT id FROM cards WHERE column_id = ?1 AND id <> ?2 ORDER BY position, id")?
+            .prepare(
+                "SELECT id FROM cards WHERE column_id = ?1 AND id <> ?2 ORDER BY position, id",
+            )?
             .query_map(params![column, card.id], |r| r.get(0))?
             .collect::<Result<_>>()?;
         order.insert(index.min(order.len()), card.id);
@@ -535,7 +537,10 @@ mod tests {
         assert_eq!(store.cards().unwrap()[0].tags, ["ui", "bug"]);
         store.delete_card(card.id).unwrap();
         store.place_card(&card, 1, 0).unwrap();
-        assert_eq!(store.reopen().unwrap().cards().unwrap()[0].tags, ["ui", "bug"]);
+        assert_eq!(
+            store.reopen().unwrap().cards().unwrap()[0].tags,
+            ["ui", "bug"]
+        );
         store.set_card_tags(card.id, &["bug".into()]).unwrap();
         assert_eq!(store.cards().unwrap()[0].tags, ["bug"]);
     }

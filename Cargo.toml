@@ -1,7 +1,18 @@
 [package]
-name = "hq"
+name = "vistas"
 version = "0.1.0"
+description = "Personal activity monitor and productivity tracker"
+license = "MIT"
 edition = "2024"
+rust-version = "1.101.0"
+
+# Published as vistas; the command and library are still called hq.
+[lib]
+name = "hq"
+
+[[bin]]
+name = "hq"
+path = "src/main.rs"
 
 [dependencies]
 chrono = "0.4.46"

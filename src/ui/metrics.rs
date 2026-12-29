@@ -80,7 +80,12 @@ pub fn show(ui: &mut Ui, snapshot: Option<&Snapshot>) -> Option<Sort> {
     // Not a button, as the process list has no power column to sort by.
     card_frame().show(ui, |ui| {
         ui.set_width(ui.available_width());
-        heading(ui, "Power", sensors.fan_rpm.map(fans), &watts(sensors.watts));
+        heading(
+            ui,
+            "Power",
+            sensors.fan_rpm.map(fans),
+            &watts(sensors.watts),
+        );
     });
     clicked
 }
