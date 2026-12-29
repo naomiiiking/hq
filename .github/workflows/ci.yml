@@ -56,12 +56,11 @@ jobs:
       - name: Audit dependencies
         run: cargo audit
 
-  # Pull requests to main build and package; only a push to main (which includes
-  # merging a pull request) logs in and publishes.
+  # Only on a push to main, which includes merging a pull request.
   release:
     name: Release
     needs: [check, audit]
-    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -69,7 +68,6 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - name: Log in to crates.io
-        if: github.event_name == 'push'
         env:
           CRATES_IO: ${{ secrets.CRATES_IO }}
         run: printf '%s' "$CRATES_IO" | cargo login
@@ -78,5 +76,4 @@ jobs:
       - name: Package
         run: cargo package --locked
       - name: Publish
-        if: github.event_name == 'push'
         run: cargo publish --locked
