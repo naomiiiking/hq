@@ -631,12 +631,13 @@ mod tests {
         assert!(space.free > 0 && space.free < space.total);
         assert!(system.disk_total.is_some_and(|(r, _)| r > 0));
         let sensors = system.sensors;
-        assert!(sensors.watts.is_some_and(|w| (0.1..500.0).contains(&w)));
-        assert!(
-            sensors
-                .cpu_temperature
-                .is_some_and(|t| (10.0..130.0).contains(&t))
-        );
+        // Virtual machines, such as GitHub's runners, have no sensors to read.
+        let virtual_machine = sysctl::<i32>(c"kern.hv_vmm_present") == Some(1);
+        let believable = |value: Option<f32>, range: std::ops::Range<f32>| {
+            value.map_or(virtual_machine, |v| range.contains(&v))
+        };
+        assert!(believable(sensors.watts, 0.1..500.0));
+        assert!(believable(sensors.cpu_temperature, 10.0..130.0));
         assert!(
             sensors
                 .fan_rpm
