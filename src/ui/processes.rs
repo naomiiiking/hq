@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use std::collections::HashSet;
 
 use eframe::egui::{
-    self, Align, Key, Layout, Margin, Panel, Rect, Sense, Ui, WidgetInfo, Role, vec2,
+    self, Align, Key, Layout, Margin, Panel, Rect, Role, Sense, Ui, WidgetInfo, vec2,
 };
 use egui_extras::{Column, TableBuilder};
 
@@ -163,7 +163,10 @@ impl Processes {
             ui.radio_value(&mut view.mine, true, small("My processes"));
             ui.checkbox(&mut view.grouped, small("Group by app"));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let shown = self.rows.iter().filter(|r| !matches!(r, Row::Process(_, true)));
+                let shown = self
+                    .rows
+                    .iter()
+                    .filter(|r| !matches!(r, Row::Process(_, true)));
                 let kind = if view.grouped { "groups" } else { "processes" };
                 let total = if view.grouped {
                     snapshot.groups.len()
@@ -432,14 +435,15 @@ impl Processes {
             });
             let points = cx.collector.history(&selected.target);
             let now = points.last().map_or(0, |p| p.at);
-            let line = |name: &str, color, pick: fn(&crate::collector::engine::Point) -> Option<f64>| {
-                let points = points.iter();
-                Series::new(
-                    name,
-                    color,
-                    points.map(|p| ((p.at - now) as f64 / 1000.0, pick(p))),
-                )
-            };
+            let line =
+                |name: &str, color, pick: fn(&crate::collector::engine::Point) -> Option<f64>| {
+                    let points = points.iter();
+                    Series::new(
+                        name,
+                        color,
+                        points.map(|p| ((p.at - now) as f64 / 1000.0, pick(p))),
+                    )
+                };
             let cpu = vec![line("CPU", ACCENT, |p| p.cpu.map(f64::from))];
             let ram = vec![line("RAM", ACCENT, |p| p.footprint.map(|v| v as f64))];
             let disk = vec![
@@ -449,9 +453,33 @@ impl Processes {
             ui.spacing_mut().item_spacing.x = 24.0;
             ui.columns(3, |columns| {
                 let x = || -60.0..=0.0;
-                graph(&mut columns[0], "live cpu", "CPU, 60 s", 48.0, x(), cpu, percent_value);
-                graph(&mut columns[1], "live ram", "RAM, 60 s", 48.0, x(), ram, bytes);
-                graph(&mut columns[2], "live ssd", "SSD", 48.0, x(), disk, bytes_per_second);
+                graph(
+                    &mut columns[0],
+                    "live cpu",
+                    "CPU, 60 s",
+                    48.0,
+                    x(),
+                    cpu,
+                    percent_value,
+                );
+                graph(
+                    &mut columns[1],
+                    "live ram",
+                    "RAM, 60 s",
+                    48.0,
+                    x(),
+                    ram,
+                    bytes,
+                );
+                graph(
+                    &mut columns[2],
+                    "live ssd",
+                    "SSD",
+                    48.0,
+                    x(),
+                    disk,
+                    bytes_per_second,
+                );
             });
         });
     }
@@ -467,7 +495,9 @@ impl Processes {
                 ui.set_width(440.0);
                 ui.spacing_mut().item_spacing.y = 8.0;
                 ui.label(title(format!("Profile {}", form.run.target)));
-                ui.label(muted("Saves one sample a second until you press Stop or it exits."));
+                ui.label(muted(
+                    "Saves one sample a second until you press Stop or it exits.",
+                ));
                 ui.add_space(8.0);
                 ui.label(label("Name"));
                 let name = field(ui, &mut form.run.name, "Name", "", 440.0);
@@ -475,7 +505,13 @@ impl Processes {
                     name.request_focus();
                 }
                 ui.label(label("Model used (optional)"));
-                field(ui, &mut form.run.model, "Model used", "For example llama3.2:3b", 440.0);
+                field(
+                    ui,
+                    &mut form.run.model,
+                    "Model used",
+                    "For example llama3.2:3b",
+                    440.0,
+                );
                 let name = ui.label(label("Board card (optional)")).id;
                 card_picker(ui, board, &mut form.run.card_id, name);
                 ui.add_space(8.0);
@@ -564,7 +600,10 @@ fn target(snapshot: &Snapshot, row: Row) -> Target {
 fn rows(snapshot: &Snapshot, view: &View) -> Vec<Row> {
     let search = view.search.trim().to_lowercase();
     let min_cpu = number(&view.min_cpu).ok().flatten();
-    let min_ram = number(&view.min_ram).ok().flatten().map(|mb| mb * 1048576.0);
+    let min_ram = number(&view.min_ram)
+        .ok()
+        .flatten()
+        .map(|mb| mb * 1048576.0);
     let named = |p: &Proc| {
         p.name.to_lowercase().contains(&search) || p.key.pid.to_string().starts_with(&search)
     };
@@ -691,10 +730,11 @@ fn name_cell(ui: &mut Ui, snapshot: &Snapshot, row: Row, open: &HashSet<GroupKey
                 let verb = if is_open { "Close" } else { "Open" };
                 let id = egui::Id::unique(("toggle", &group.key));
                 let name = format!("{verb} {}", group.name);
-                toggled = widgets::icon_button(ui, rect, id, &name, |painter, rect: Rect, color| {
-                    widgets::chevron(painter, rect, is_open, color);
-                })
-                .clicked();
+                toggled =
+                    widgets::icon_button(ui, rect, id, &name, |painter, rect: Rect, color| {
+                        widgets::chevron(painter, rect, is_open, color);
+                    })
+                    .clicked();
             }
             ui.label(small(&*group.name));
             if group.members.len() > 1 {

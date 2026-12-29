@@ -2,8 +2,8 @@
 //! Set `HQ_SHOTS=/some/dir` to save pictures along the way.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use eframe::egui::{Key, vec2};
@@ -26,39 +26,63 @@ impl Platform for Fake {
         let t = self.ticks;
         let wave = (t as f64 * 0.7).sin() * 0.5 + 0.5;
         let start = 1_700_000_000;
-        let proc = |pid: u32, ppid: u32, name: &str, app: Option<&str>, cpu: u64, mb: u64| RawProc {
-            key: ProcKey { pid, start },
-            ppid: Some(ppid),
-            name: name.into(),
-            bundle: app.map(Into::into),
-            user: "naomi".into(),
-            mine: true,
-            session_shell: false,
-            cpu_ns: Some(cpu * t * 10_000_000),
-            footprint: Some(mb << 20),
-            rss: Some((mb * 3) << 20),
-            read_total: Some(t * cpu * 200_000),
-            write_total: Some(t * mb * 1000),
-            threads: Some(12),
-            gpu_ns: (cpu > 50).then_some(t * 300_000_000),
-        };
+        let proc =
+            |pid: u32, ppid: u32, name: &str, app: Option<&str>, cpu: u64, mb: u64| RawProc {
+                key: ProcKey { pid, start },
+                ppid: Some(ppid),
+                name: name.into(),
+                bundle: app.map(Into::into),
+                user: "naomi".into(),
+                mine: true,
+                session_shell: false,
+                cpu_ns: Some(cpu * t * 10_000_000),
+                footprint: Some(mb << 20),
+                rss: Some((mb * 3) << 20),
+                read_total: Some(t * cpu * 200_000),
+                write_total: Some(t * mb * 1000),
+                threads: Some(12),
+                gpu_ns: (cpu > 50).then_some(t * 300_000_000),
+            };
         let mut procs = vec![];
         if self.ollama.load(Ordering::Relaxed) {
             let app = Some("/Applications/Ollama.app");
             let work = self.work.load(Ordering::Relaxed);
             procs.push(proc(1042, 1, "Ollama", app, 1, 46));
             procs.push(proc(1090, 1042, "ollama", app, 4, 120));
-            procs.push(proc(1200, 1090, "ollama runner", None, work, 5200 + (wave * 900.0) as u64));
+            procs.push(proc(
+                1200,
+                1090,
+                "ollama runner",
+                None,
+                work,
+                5200 + (wave * 900.0) as u64,
+            ));
         }
         let mut hidden = proc(300, 1, "rootd", None, 0, 0);
         (hidden.cpu_ns, hidden.footprint, hidden.rss, hidden.threads) = (None, None, None, None);
         (hidden.read_total, hidden.write_total, hidden.mine) = (None, None, false);
         procs.push(hidden);
-        for (i, name) in ["Finder", "Dock", "Rex", "Dia", "Spotify", "mds", "fseventsd", "editor"]
-            .iter()
-            .enumerate()
+        for (i, name) in [
+            "Finder",
+            "Dock",
+            "Rex",
+            "Dia",
+            "Spotify",
+            "mds",
+            "fseventsd",
+            "editor",
+        ]
+        .iter()
+        .enumerate()
         {
-            procs.push(proc(2000 + i as u32, 1, name, None, 3 * i as u64, 40 * (i as u64 + 1)));
+            procs.push(proc(
+                2000 + i as u32,
+                1,
+                name,
+                None,
+                3 * i as u64,
+                40 * (i as u64 + 1),
+            ));
         }
         Reading {
             system: RawSystem {
@@ -70,7 +94,7 @@ impl Platform for Fake {
                     wired: 2 << 30,
                     compressed: 400 << 20,
                 }),
-                swap_used: Some(t * 10 << 20),
+                swap_used: Some((t * 10) << 20),
                 pressure: Some(Pressure::Normal),
                 gpu: Some(Gpu {
                     percent: 80.0 * wave as f32,
@@ -138,7 +162,12 @@ impl Bench {
     /// Runs frames until some text shows up.
     fn wait(&mut self, text: &str) {
         let limit = Instant::now() + Duration::from_secs(8);
-        while self.harness.query_all_by_label_contains(text).next().is_none() {
+        while self
+            .harness
+            .query_all_by_label_contains(text)
+            .next()
+            .is_none()
+        {
             assert!(Instant::now() < limit, "never saw {text:?}");
             std::thread::sleep(Duration::from_millis(50));
             self.harness.run_ok();
@@ -185,7 +214,9 @@ impl Bench {
         if let Some(dir) = std::env::var_os("HQ_SHOTS") {
             self.harness.run_ok();
             let image = self.harness.render().unwrap();
-            image.save(PathBuf::from(dir).join(format!("{name}.png"))).unwrap();
+            image
+                .save(PathBuf::from(dir).join(format!("{name}.png")))
+                .unwrap();
         }
     }
 }
@@ -283,7 +314,11 @@ fn board_tags_filter_and_keep_hidden_cards_in_place() {
     b.shot("tags-filtered");
 
     // Dragging past a hidden card.
-    let from = b.harness.get_by_label("Polish icons, tagged ui").rect().center();
+    let from = b
+        .harness
+        .get_by_label("Polish icons, tagged ui")
+        .rect()
+        .center();
     let onto = b.harness.get_by_label("Fix login, tagged bug, ui").rect();
     let to = onto.center_top() + vec2(0.0, 4.0);
     b.harness.drag_at(from);
@@ -329,7 +364,10 @@ fn processes_group_filter_and_keep_the_selection() {
     b.harness.run_ok();
     b.seconds(3.0);
     assert!(b.has("Start profiling"));
-    assert!(b.has("RSS (approx.)"), "group RSS is labelled as approximate");
+    assert!(
+        b.has("RSS (approx.)"),
+        "group RSS is labelled as approximate"
+    );
     b.shot("processes");
 
     b.click("Filter by name or PID");
@@ -357,7 +395,8 @@ fn profiles_record_stop_on_exit_and_compare() {
     b.seconds(1.5);
     b.click("Start profiling");
     b.shot("dialog");
-    b.harness.key_press_modifiers(eframe::egui::Modifiers::COMMAND, Key::A);
+    b.harness
+        .key_press_modifiers(eframe::egui::Modifiers::COMMAND, Key::A);
     b.harness.run_ok();
     b.typing("Baseline");
     b.click("Start");
@@ -371,7 +410,8 @@ fn profiles_record_stop_on_exit_and_compare() {
     b.work.store(400, Ordering::Relaxed);
     b.seconds(1.5);
     b.click("Start profiling");
-    b.harness.key_press_modifiers(eframe::egui::Modifiers::COMMAND, Key::A);
+    b.harness
+        .key_press_modifiers(eframe::egui::Modifiers::COMMAND, Key::A);
     b.harness.run_ok();
     b.typing("Bigger model");
     b.click("Start");
@@ -395,7 +435,10 @@ fn profiles_record_stop_on_exit_and_compare() {
     // Ollama settles at 185% and then 405%. Anything higher leaked in from before the run.
     for (run, expected) in [(&runs[1], 185.0), (&runs[0], 405.0)] {
         let average = run.summary.cpu_avg.unwrap();
-        assert!((average - expected).abs() < 25.0, "{average} is not about {expected}");
+        assert!(
+            (average - expected).abs() < 25.0,
+            "{average} is not about {expected}"
+        );
     }
     assert!(runs[1].summary.swap_growth.is_some_and(|v| v > 0));
 }

@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, Align2, Color32, Galley, Id, Key, KeyboardShortcut, LayerId, Modifiers, Order, Pos2, Rect,
-    ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, Vec2, WidgetInfo, Role,
+    self, Align2, Color32, Galley, Id, Key, KeyboardShortcut, LayerId, Modifiers, Order, Pos2,
+    Rect, Role, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, Vec2, WidgetInfo,
     pos2, vec2,
 };
 
@@ -238,7 +238,11 @@ impl Board {
         let response = ui.interact(area, Id::unique(("column name", column)), Sense::click());
         let label = format!("Rename column {name}");
         response.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
-        let color = if response.hovered() { ACCENT_TEXT } else { TEXT };
+        let color = if response.hovered() {
+            ACCENT_TEXT
+        } else {
+            TEXT
+        };
         ui.painter()
             .galley_with_override_text_color(area.min, galley, color);
         focus_ring(ui, &response);
@@ -497,9 +501,7 @@ impl Board {
         if (from, at) == (column, index) {
             return;
         }
-        let result = cx
-            .store
-            .place_card(&self.columns[from][at], column, index);
+        let result = cx.store.place_card(&self.columns[from][at], column, index);
         if cx.check(result).is_some() {
             let mut card = self.columns[from].remove(at);
             card.column = column;

@@ -93,7 +93,10 @@ mod tests {
         assert_eq!(bytes(-2.0 * 1024.0 * 1024.0 * 1024.0), "−2.0 GB");
         assert_eq!(size(None), DASH);
         assert_eq!(temperature(Some(87.6)), "88 °C");
-        assert_eq!([4.26, 9.96, 52.4].map(|w| watts(Some(w))), ["4.3 W", "10 W", "52 W"]);
+        assert_eq!(
+            [4.26, 9.96, 52.4].map(|w| watts(Some(w))),
+            ["4.3 W", "10 W", "52 W"]
+        );
         assert_eq!([0.0, 4120.8].map(fans), ["fans off", "fans 4121 rpm"]);
         assert_eq!(duration(59), "59s");
         assert_eq!(duration(3700), "1h 01m");

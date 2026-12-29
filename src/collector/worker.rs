@@ -212,9 +212,8 @@ impl Worker {
 /// Stops macOS slowing this app's timers while a run is recording in a hidden window.
 struct Awake {
     #[cfg(target_os = "macos")]
-    token: objc2::rc::Retained<
-        objc2::runtime::ProtocolObject<dyn objc2_foundation::NSObjectProtocol>,
-    >,
+    token:
+        objc2::rc::Retained<objc2::runtime::ProtocolObject<dyn objc2_foundation::NSObjectProtocol>>,
 }
 
 impl Awake {

@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push replaces a running check, but never interrupts a publish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # macOS only: the app links IOKit and does not compile on Linux.
+  check:
+    name: Check and test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Reads the version and components from rust-toolchain.toml.
+      - name: Install Rust
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Keep compiled dependencies even when a lint or test fails.
+          cache-on-failure: true
+      - name: Formatting
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Compile
+        run: cargo build --locked --all-targets
+      - name: Test
+        run: cargo test --locked
+
+  audit:
+    name: Audit (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - name: Audit dependencies
+        run: cargo audit
+
+  # Only on a push to main, which includes merging a pull request.
+  release:
+    name: Release
+    needs: [check, audit]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Log in to crates.io
+        env:
+          CRATES_IO: ${{ secrets.CRATES_IO }}
+        run: printf '%s' "$CRATES_IO" | cargo login
+      - name: Build release binaries
+        run: cargo build --release --locked
+      - name: Package
+        run: cargo package --locked
+      - name: Publish
+        run: cargo publish --locked

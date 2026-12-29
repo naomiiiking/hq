@@ -3,8 +3,7 @@
 use std::collections::HashMap;
 
 use eframe::egui::{
-    self, Align, Layout, Margin, Panel, ScrollArea, Sense, StrokeKind, Ui, WidgetInfo, Role,
-    vec2,
+    self, Align, Layout, Margin, Panel, Role, ScrollArea, Sense, StrokeKind, Ui, WidgetInfo, vec2,
 };
 
 use super::Cx;
@@ -80,10 +79,9 @@ impl Profiles {
         picked.sort_unstable_by(|a, b| b.cmp(a));
         for &i in &picked {
             let run = &self.runs[i];
-            if !self.samples.contains_key(&run.id) {
-                let samples = cx.check(cx.store.samples(run)).unwrap_or_default();
-                self.samples.insert(run.id, samples);
-            }
+            self.samples
+                .entry(run.id)
+                .or_insert_with(|| cx.check(cx.store.samples(run)).unwrap_or_default());
         }
         ScrollArea::vertical()
             .id_salt("run detail")
@@ -154,8 +152,14 @@ impl Profiles {
 
         ui.label(label("Model used"));
         let width = ui.available_width().min(560.0);
-        let mut changed =
-            field(ui, &mut run.model, "Model used", "For example llama3.2:3b", width).changed();
+        let mut changed = field(
+            ui,
+            &mut run.model,
+            "Model used",
+            "For example llama3.2:3b",
+            width,
+        )
+        .changed();
         ui.label(label("Notes"));
         changed |= field(ui, &mut run.notes, "Notes", "What did you learn?", width).changed();
         if changed {
@@ -232,8 +236,7 @@ impl Profiles {
 
 /// One line in the list. Returns true when clicked.
 fn entry(ui: &mut Ui, run: &Run, picked: bool) -> bool {
-    let (rect, response) =
-        ui.allocate_exact_size(vec2(ui.available_width(), 76.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 76.0), Sense::click());
     response.widget_info(|| {
         WidgetInfo::selected(Role::CheckBox, true, picked, format!("Run {}", run.name))
     });
@@ -392,7 +395,9 @@ fn graphs(ui: &mut Ui, runs: &[(&Run, &[Sample])]) {
         out.push(line(main.0, ACCENT, samples, main.1));
         out
     };
-    let mut specs: Vec<(&str, Vec<Series>, fn(f64) -> String)> = vec![
+    /// Heading, lines and how to print a value.
+    type Spec = (&'static str, Vec<Series>, fn(f64) -> String);
+    let mut specs: Vec<Spec> = vec![
         (
             "CPU, 100% is one core",
             lines(("CPU", |s| s.cpu), None),
@@ -405,10 +410,26 @@ fn graphs(ui: &mut Ui, runs: &[(&Run, &[Sample])]) {
         ),
     ];
     if two {
-        specs.push(("SSD read", lines(("read", |s| s.read), None), bytes_per_second));
-        specs.push(("SSD write", lines(("write", |s| s.write), None), bytes_per_second));
-        specs.push(("Mac CPU", lines(("CPU", |s| s.system_cpu), None), percent_value));
-        specs.push(("Mac GPU", lines(("GPU", |s| s.system_gpu), None), percent_value));
+        specs.push((
+            "SSD read",
+            lines(("read", |s| s.read), None),
+            bytes_per_second,
+        ));
+        specs.push((
+            "SSD write",
+            lines(("write", |s| s.write), None),
+            bytes_per_second,
+        ));
+        specs.push((
+            "Mac CPU",
+            lines(("CPU", |s| s.system_cpu), None),
+            percent_value,
+        ));
+        specs.push((
+            "Mac GPU",
+            lines(("GPU", |s| s.system_gpu), None),
+            percent_value,
+        ));
     } else {
         let disk = lines(("read", |s| s.read), Some(("write", |s| s.write)));
         specs.push(("SSD", disk, bytes_per_second));

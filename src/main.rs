@@ -49,7 +49,11 @@ fn probe() {
         .tick(started, now_ms(), reading)
         .expect("second reading");
     let s = &snap.system;
-    println!("CPU    {}  cores {:.0?}", percent(s.cpu.map(f64::from)), s.cores);
+    println!(
+        "CPU    {}  cores {:.0?}",
+        percent(s.cpu.map(f64::from)),
+        s.cores
+    );
     if let Some(m) = s.memory {
         println!(
             "RAM    {} of {}, wired {}, compressed {}",
@@ -68,9 +72,17 @@ fn probe() {
         Some(g) => println!("GPU    {:.0}%, {} in use", g.percent, size(g.memory)),
         None => println!("GPU    unavailable"),
     }
-    println!("SSD    read {}, write {}", rate(s.read_rate), rate(s.write_rate));
+    println!(
+        "SSD    read {}, write {}",
+        rate(s.read_rate),
+        rate(s.write_rate)
+    );
     if let Some(space) = s.space {
-        println!("       {} free of {}", storage(space.free), storage(space.total));
+        println!(
+            "       {} free of {}",
+            storage(space.free),
+            storage(space.total)
+        );
     }
     let sensors = s.sensors;
     println!(
@@ -83,14 +95,18 @@ fn probe() {
         watts(sensors.watts),
         sensors.fan_rpm.map_or("no fans".into(), fans)
     );
-    let hidden = snap.procs.iter().filter(|p| p.usage.footprint.is_none()).count();
+    let hidden = snap
+        .procs
+        .iter()
+        .filter(|p| p.usage.footprint.is_none())
+        .count();
     println!(
         "Procs  {} in {} groups, {hidden} withheld by macOS, read in {took:.1?}\n",
         snap.procs.len(),
         snap.groups.len()
     );
     let mut groups: Vec<_> = snap.groups.iter().collect();
-    groups.sort_by(|a, b| b.usage.footprint.cmp(&a.usage.footprint));
+    groups.sort_by_key(|g| std::cmp::Reverse(g.usage.footprint));
     println!(
         "{:<28}{:>4}{:>9}{:>9}{:>10}{:>10}{:>11}{:>11}",
         "Group", "n", "CPU", "GPU", "RAM", "RSS", "Read", "Write"

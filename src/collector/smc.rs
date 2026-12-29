@@ -61,7 +61,9 @@ pub struct Smc {
 impl Smc {
     pub fn open() -> Option<Self> {
         let connection = Connection::open(c"AppleSMC")?;
-        let fans = connection.read(*b"FNum").map_or(0, |(_, bytes)| bytes[0].min(9));
+        let fans = connection
+            .read(*b"FNum")
+            .map_or(0, |(_, bytes)| bytes[0].min(9));
         let fans = (0..fans).map(|i| [b'F', b'0' + i, b'A', b'c']).collect();
         let (mut cpu, mut gpu) = (Vec::new(), Vec::new());
         // Sensor names differ between chips, so list them once rather than guess.
@@ -81,7 +83,10 @@ impl Smc {
     }
 
     pub fn read(&self) -> Sensors {
-        let fans = self.fans.iter().filter_map(|&key| self.connection.float(key));
+        let fans = self
+            .fans
+            .iter()
+            .filter_map(|&key| self.connection.float(key));
         Sensors {
             cpu_temperature: self.average(&self.cpu),
             gpu_temperature: self.average(&self.gpu),
